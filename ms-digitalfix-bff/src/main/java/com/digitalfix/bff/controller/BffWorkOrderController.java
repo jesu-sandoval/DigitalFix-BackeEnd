@@ -75,10 +75,18 @@ public class BffWorkOrderController {
 
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAnyRole('Cliente', 'Supervisor', 'Admin')")
-    public ResponseEntity<String> actualizarEstado(@PathVariable Long id, @RequestBody String body) {
+    public ResponseEntity<String> actualizarEstado(@PathVariable Long id,
+                                                   @RequestBody String body,
+                                                   @AuthenticationPrincipal Jwt jwt) {
+        // obtiene el usuario conectado desde el token de microsoft y lo envia en x-actor
+        String actor = (jwt != null) ? jwt.getClaimAsString("preferred_username") : null;
+        if (actor == null && jwt != null) actor = jwt.getClaimAsString("upn");
+        if (actor == null && jwt != null) actor = jwt.getClaimAsString("name");
+
         String resultado = restClient.put()
                 .uri(workordersServiceUrl + "/api/workorders/" + id + "/status")
                 .header("Content-Type", "application/json")
+                .header("X-Actor", actor != null ? actor : "sistema")
                 .body(body)
                 .retrieve()
                 .body(String.class);

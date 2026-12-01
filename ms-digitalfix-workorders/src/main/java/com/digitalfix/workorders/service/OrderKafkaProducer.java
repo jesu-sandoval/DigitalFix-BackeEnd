@@ -5,6 +5,8 @@ import com.digitalfix.workorders.model.WorkOrder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -34,6 +36,17 @@ public class OrderKafkaProducer {
         evento.setEstado(orden.getEstado() != null ? orden.getEstado().name() : null);
         evento.setClienteEmail(orden.getClienteEmail());
         evento.setClienteNombre(orden.getClienteNombre());
+
+        String actor = orden.getClienteEmail();
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attrs != null) {
+            String headerActor = attrs.getRequest().getHeader("X-Actor");
+            if (headerActor != null && !headerActor.isBlank()) {
+                actor = headerActor;
+            }
+        }
+        evento.setActorEmail(actor != null ? actor : "sistema");
+
         evento.setTecnicoAsignado(orden.getTecnicoAsignado());
         evento.setDescripcion(orden.getDescripcion());
         evento.setTotal(orden.getTotal() != null ? orden.getTotal().doubleValue() : null);

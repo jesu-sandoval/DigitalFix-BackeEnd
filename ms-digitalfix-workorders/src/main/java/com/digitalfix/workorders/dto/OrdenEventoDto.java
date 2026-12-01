@@ -6,6 +6,7 @@ public class OrdenEventoDto {
     private String estado;
     private String clienteEmail;
     private String clienteNombre;
+    private String actorEmail;
     private String tecnicoAsignado;
     private String descripcion;
     private Double total;
@@ -25,6 +26,9 @@ public class OrdenEventoDto {
     public void setClienteEmail(String clienteEmail) { this.clienteEmail = clienteEmail; }
     public String getClienteNombre() { return clienteNombre; }
     public void setClienteNombre(String clienteNombre) { this.clienteNombre = clienteNombre; }
+
+    public String getActorEmail() { return actorEmail; }
+    public void setActorEmail(String actorEmail) { this.actorEmail = actorEmail; }
 
     public String getTecnicoAsignado() { return tecnicoAsignado; }
     public void setTecnicoAsignado(String tecnicoAsignado) { this.tecnicoAsignado = tecnicoAsignado; }
