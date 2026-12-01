@@ -3,8 +3,12 @@ package com.digitalfix.bff.controller;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping({"/api/workorders", "/workorders"})
@@ -39,7 +43,26 @@ public class BffWorkOrderController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('Cliente', 'Admin', 'Supervisor')")
-    public ResponseEntity<String> crearOrden(@RequestBody String body) {
+    public ResponseEntity<String> crearOrden(@RequestBody Map<String, Object> body,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        String correoDesdeToken = null;
+        if (jwt != null) {
+            String[] camposPosibles = {"preferred_username", "upn", "unique_name", "email"};
+            for (String campo : camposPosibles) {
+                String valor = jwt.getClaimAsString(campo);
+                if (valor != null && valor.contains("@")) {
+                    correoDesdeToken = valor;
+                    break;
+                }
+            }
+        }
+
+        if (correoDesdeToken != null) {
+            body.put("clienteEmail", correoDesdeToken);
+        }
+
+        System.out.println("[BFF] Creando orden con clienteEmail: " + body.get("clienteEmail"));
+
         String resultado = restClient.post()
                 .uri(workordersServiceUrl + "/api/workorders")
                 .header("Content-Type", "application/json")
