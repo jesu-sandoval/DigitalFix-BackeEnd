@@ -45,18 +45,7 @@ public class BffWorkOrderController {
     @PreAuthorize("hasAnyRole('Cliente', 'Admin', 'Supervisor')")
     public ResponseEntity<String> crearOrden(@RequestBody Map<String, Object> body,
                                              @AuthenticationPrincipal Jwt jwt) {
-        String correoDesdeToken = null;
-        if (jwt != null) {
-            String[] camposPosibles = {"preferred_username", "upn", "unique_name", "email"};
-            for (String campo : camposPosibles) {
-                String valor = jwt.getClaimAsString(campo);
-                if (valor != null && valor.contains("@")) {
-                    correoDesdeToken = valor;
-                    break;
-                }
-            }
-        }
-
+        String correoDesdeToken = extraerCorreoDesdeJwt(jwt);
         if (correoDesdeToken != null) {
             body.put("clienteEmail", correoDesdeToken);
         }
@@ -78,10 +67,11 @@ public class BffWorkOrderController {
     public ResponseEntity<String> actualizarEstado(@PathVariable Long id,
                                                    @RequestBody String body,
                                                    @AuthenticationPrincipal Jwt jwt) {
-        // obtiene el usuario conectado desde el token de microsoft y lo envia en x-actor
-        String actor = (jwt != null) ? jwt.getClaimAsString("preferred_username") : null;
-        if (actor == null && jwt != null) actor = jwt.getClaimAsString("upn");
-        if (actor == null && jwt != null) actor = jwt.getClaimAsString("name");
+        // obtiene el correo del usuario conectado desde el token o usa su nombre
+        String actor = extraerCorreoDesdeJwt(jwt);
+        if (actor == null && jwt != null) {
+            actor = jwt.getClaimAsString("name");
+        }
 
         String resultado = restClient.put()
                 .uri(workordersServiceUrl + "/api/workorders/" + id + "/status")
@@ -91,6 +81,19 @@ public class BffWorkOrderController {
                 .retrieve()
                 .body(String.class);
         return ResponseEntity.ok(resultado);
+    }
+
+    // busca el correo real en los posibles campos del token de microsoft
+    private String extraerCorreoDesdeJwt(Jwt jwt) {
+        if (jwt == null) return null;
+        String[] camposPosibles = {"preferred_username", "upn", "unique_name", "email"};
+        for (String campo : camposPosibles) {
+            String valor = jwt.getClaimAsString(campo);
+            if (valor != null && valor.contains("@")) {
+                return valor;
+            }
+        }
+        return null;
     }
 
     // Dispara el evento asincrono hacia ms-digitalfix-notify

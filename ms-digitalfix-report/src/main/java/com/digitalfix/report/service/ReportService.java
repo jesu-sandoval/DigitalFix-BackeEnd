@@ -56,7 +56,18 @@ public class ReportService {
             estadosActivos.put(estado, estadosActivos.getOrDefault(estado, 0L) + 1);
         }
 
-// calculo del tiempo en minutos
+
+        if (!cierrePorOrden.isEmpty()) {
+            List<ReportEvent> historialCerradas = repository.findByOrdenIdInOrderByFechaEventoAsc(cierrePorOrden.keySet());
+            for (ReportEvent ev : historialCerradas) {
+                if (ev.getOrdenId() != null && ev.getFechaEvento() != null) {
+                    inicioPorOrden.merge(ev.getOrdenId(), ev.getFechaEvento(),
+                            (actual, nuevo) -> nuevo.isBefore(actual) ? nuevo : actual);
+                }
+            }
+        }
+
+    //calculo del tiempo 
         double sumaMinutos = 0;
         long cerradasConInicio = 0;
         for (Map.Entry<Long, LocalDateTime> cierre : cierrePorOrden.entrySet()) {

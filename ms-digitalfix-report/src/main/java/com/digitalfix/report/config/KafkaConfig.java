@@ -10,10 +10,11 @@ import org.springframework.util.backoff.FixedBackOff;
 //reintento y desvio al  dlt cuando falla el consumidor
 @Configuration
 public class KafkaConfig {
-
     @Bean
     public DefaultErrorHandler errorHandler(KafkaOperations<?, ?> kafkaTemplate) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate);
-        return new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 2L));
+        DefaultErrorHandler handler = new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 2L));
+        handler.addNotRetryableExceptions(IllegalArgumentException.class);
+        return handler;
     }
 }

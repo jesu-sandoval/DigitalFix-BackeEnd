@@ -8,12 +8,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
 
-
-
 @RestController
 @RequestMapping({"/api/report", "/report"})
 public class BffReportController {
-
+//para consultar metricas y servicios mas pedidos
     private final RestClient restClient;
     private final String reportServiceUrl;
 
@@ -25,29 +23,29 @@ public class BffReportController {
     @GetMapping("/kpis")
     @PreAuthorize("hasAnyRole('Admin', 'Supervisor', 'Auditor')")
     public ResponseEntity<String> obtenerKpis(@RequestParam(defaultValue = "last24h") String range) {
-        String resultado = restClient.get()
-                .uri(reportServiceUrl + "/api/report/kpis?range={range}", range)
-                .retrieve()
-                .body(String.class);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(resultado);
+        return consultarGet(reportServiceUrl + "/api/report/kpis?range={range}", range);
     }
-
-
-
 
     @GetMapping("/top-services")
     @PreAuthorize("hasAnyRole('Admin', 'Supervisor', 'Auditor')")
     public ResponseEntity<String> obtenerTopServicios(@RequestParam(defaultValue = "last7d") String range) {
-        String resultado = restClient.get()
-                .uri(reportServiceUrl + "/api/report/top-services?range={range}", range)
-                .retrieve()
-                .body(String.class);
+        return consultarGet(reportServiceUrl + "/api/report/top-services?range={range}", range);
+    }
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(resultado);
+    private ResponseEntity<String> consultarGet(String url, Object... uriVariables) {
+        try {
+            String resultado = restClient.get()
+                    .uri(url, uriVariables)
+                    .retrieve()
+                    .body(String.class);
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(resultado);
+        } catch (Exception e) {
+            return ResponseEntity.status(503)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"error\":\"Servicio de reporteria no disponible temporalmente\"}");
+        }
     }
 }
