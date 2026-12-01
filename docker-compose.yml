@@ -102,6 +102,24 @@ services:
       - SPRING_KAFKA_BOOTSTRAP=${SPRING_KAFKA_BOOTSTRAP}
     networks:
       - backend-net
+
+#servicio para reporteria con kafka
+  report-service:
+    build:
+      context: ./ms-digitalfix-report
+      dockerfile: Dockerfile
+    container_name: ms-report
+    restart: unless-stopped
+    ports:
+      - "${REPORT_PORT:-8086}:8086"
+    environment:
+      - SERVER_PORT=8086
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${WORKORDERS_DB_USERNAME:-${DB_USERNAME}}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_KAFKA_BOOTSTRAP=${SPRING_KAFKA_BOOTSTRAP}
+    networks:
+      - backend-net
 #red interna de docker
 networks:
   backend-net:
