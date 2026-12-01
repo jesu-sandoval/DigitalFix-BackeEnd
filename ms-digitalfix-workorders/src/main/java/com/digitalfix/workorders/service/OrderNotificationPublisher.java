@@ -1,69 +1,85 @@
 package com.digitalfix.workorders.service;
 
+import com.digitalfix.workorders.dto.DespachoMensajeDto;
+import com.digitalfix.workorders.dto.EmailMensajeDto;
+import com.digitalfix.workorders.dto.ReporteMensajeDto;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import java.util.HashMap;
-import java.util.Map;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class OrderNotificationPublisher {
 
     private final RabbitTemplate rabbitTemplate;
-    private static final String TOPIC_EXCHANGE = "cmd.topic";
-    private static final String DIRECT_EXCHANGE = "cmd.direct";
+    @Value("${app.rabbitmq.exchanges.direct}")
+    private String directExchange;
+    @Value("${app.rabbitmq.routing-keys.email-direct}")
+    private String emailRoutingKey;
+
+
+    @Value("${app.rabbitmq.routing-keys.dispatch-direct}")
+    private String dispatchRoutingKey;
+    @Value("${app.rabbitmq.routing-keys.report-direct}")
+    private String reportRoutingKey;
+
+
 
     public OrderNotificationPublisher(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
     }
 
-//  envia aviso de correo hacia la cola de emails
+    //envia aviso de correo 
     public void notificarClientePorEmail(Long ordenId, String clienteEmail, String clienteNombre, String estado, String detalle) {
-        Map<String, Object> mensajeEmail = new HashMap<>();
-        mensajeEmail.put("ordenId", ordenId);
-        mensajeEmail.put("clienteEmail", clienteEmail != null ? clienteEmail : "cliente@digitalfix.cl");
-        mensajeEmail.put("clienteNombre", clienteNombre != null ? clienteNombre : "Cliente");
-        mensajeEmail.put("estado", estado);
-        mensajeEmail.put("mensaje", detalle);
+        EmailMensajeDto mensajeEmail = new EmailMensajeDto();
+        mensajeEmail.setEventId(UUID.randomUUID().toString());
+        mensajeEmail.setOrdenId(ordenId);
+        mensajeEmail.setClienteEmail(clienteEmail);
+        mensajeEmail.setClienteNombre(clienteNombre);
+        mensajeEmail.setEstado(estado);
+        mensajeEmail.setMensaje(detalle);
+        mensajeEmail.setFecha(LocalDateTime.now().toString());
 
-    //publica usando la clave de ruta para correos
-        rabbitTemplate.convertAndSend(TOPIC_EXCHANGE, "email.notificacion", mensajeEmail);
-        System.out.println(">>> Evento de correo publicado para orden #" + ordenId);
+        rabbitTemplate.convertAndSend(directExchange, emailRoutingKey, mensajeEmail);
+        System.out.println(">>> Evento de correo publicado para orden #" + ordenId + " | EventId: " + mensajeEmail.getEventId());
     }
 
-//seenvia ticket de traslado hacia la cola de despacho
+//envia ticket 
     public void despacharTecnicoTerreno(Long ordenId, String tecnico, String cuadrilla, String direccion, String descripcion) {
-        Map<String, Object> mensajeDespacho = new HashMap<>();
-        mensajeDespacho.put("ordenId", ordenId);
-        mensajeDespacho.put("tecnico", tecnico);
-        mensajeDespacho.put("cuadrilla", cuadrilla != null ? cuadrilla : "Cuadrilla Asignada");
-        mensajeDespacho.put("direccion", direccion != null ? direccion : "Direccion del cliente");
-        mensajeDespacho.put("descripcion", descripcion != null ? descripcion : "Trabajo de mantencion");
+        DespachoMensajeDto mensajeDespacho = new DespachoMensajeDto();
+        mensajeDespacho.setEventId(UUID.randomUUID().toString());
+        mensajeDespacho.setOrdenId(ordenId);
+        mensajeDespacho.setTecnico(tecnico);
+        mensajeDespacho.setCuadrilla(cuadrilla);
+        mensajeDespacho.setDireccion(direccion);
+        mensajeDespacho.setDescripcion(descripcion);
+        mensajeDespacho.setFecha(LocalDateTime.now().toString());
 
-     //lo publica usando la ruta para despacho
-        rabbitTemplate.convertAndSend(TOPIC_EXCHANGE, "dispatch.ticket", mensajeDespacho);
-        System.out.println(">>> Evento de despacho publicado para orden #" + ordenId);
+        rabbitTemplate.convertAndSend(directExchange, dispatchRoutingKey, mensajeDespacho);
+        System.out.println(">>> Evento de despacho publicado para orden #" + ordenId + " | EventId: " + mensajeDespacho.getEventId());
     }
 
-
-//emite la solicitud de reporte 
+    //emite la solicitud de reporte pdf 
     public void solicitarReporteOrden(Long orderId, String clienteNombre, String tecnicoAsignado, String descripcion, Double total) {
-        Map<String, Object> reporte = new HashMap<>();
-        reporte.put("eventId", java.util.UUID.randomUUID().toString());
-        reporte.put("traceId", java.util.UUID.randomUUID().toString());
-        reporte.put("tipo", "GENERAR_REPORTE_PDF");
-        reporte.put("orderId", orderId);
-        reporte.put("clienteNombre", clienteNombre != null ? clienteNombre : "Cliente DigitalFix");
-        reporte.put("tecnicoAsignado", tecnicoAsignado != null ? tecnicoAsignado : "Sin asignar");
-        reporte.put("descripcion", descripcion != null ? descripcion : "Servicio técnico");
-        reporte.put("total", total != null ? total : 0.0);
+        ReporteMensajeDto reporte = new ReporteMensajeDto();
+        reporte.setEventId(UUID.randomUUID().toString());
+        reporte.setTraceId(UUID.randomUUID().toString());
+        reporte.setTipo("GENERAR_REPORTE_PDF");
+        reporte.setOrderId(orderId);
+        reporte.setClienteNombre(clienteNombre);
+        reporte.setTecnicoAsignado(tecnicoAsignado);
+        reporte.setDescripcion(descripcion);
+        reporte.setTotal(total);
 
-
- //se despacha a traves del exchange configurado hacia la cola de reportes
-        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, "report.gen", reporte);
-        System.out.println(">>> Solicitud de PDF emitida a RabbitMQ para la orden #" + orderId);
+        rabbitTemplate.convertAndSend(directExchange, reportRoutingKey, reporte);
+        System.out.println(">>> Solicitud de PDF emitida a RabbitMQ para la orden #" + orderId + " | EventId: " + reporte.getEventId());
     }
 
-    public void solicitarReporteOrden(Long orderId, String clienteNombre, String tecnicoAsignado, String descripcion, java.math.BigDecimal total) {
-        solicitarReporteOrden(orderId, clienteNombre, tecnicoAsignado, descripcion, total != null ? total.doubleValue() : 0.0);
+
+    public void solicitarReporteOrden(Long orderId, String clienteNombre, String tecnicoAsignado, String descripcion, BigDecimal total) {
+        solicitarReporteOrden(orderId, clienteNombre, tecnicoAsignado, descripcion, total != null ? total.doubleValue() : null);
     }
 }
