@@ -37,6 +37,8 @@ services:
       - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD}
       #origenes permitidos para cors
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
+      #conectarse a kafka
+      - SPRING_KAFKA_BOOTSTRAP=${SPRING_KAFKA_BOOTSTRAP}
     networks:
       - backend-net
 
@@ -78,6 +80,8 @@ services:
       - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD}
       #origenes permitidos para cors
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
+      #conectarse a kafka
+      - SPRING_KAFKA_BOOTSTRAP=${SPRING_KAFKA_BOOTSTRAP}
     networks:
       - backend-net
 #red interna de docker

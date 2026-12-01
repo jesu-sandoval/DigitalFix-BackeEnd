@@ -11,10 +11,14 @@ public class WorkOrderService {
 
     private final WorkOrderRepository repositorio;
     private final OrderNotificationPublisher notificationPublisher;
+    private final OrderKafkaProducer kafkaProducer;
 
-    public WorkOrderService(WorkOrderRepository repositorio, OrderNotificationPublisher notificationPublisher) {
+    public WorkOrderService(WorkOrderRepository repositorio,
+                            OrderNotificationPublisher notificationPublisher,
+                            OrderKafkaProducer kafkaProducer) {
         this.repositorio = repositorio;
         this.notificationPublisher = notificationPublisher;
+        this.kafkaProducer = kafkaProducer;
     }
 
     public List<WorkOrder> listarTodas() {
@@ -28,7 +32,16 @@ public class WorkOrderService {
 
     public WorkOrder crear(WorkOrder orden) {
         orden.setEstado(WorkOrderStatus.CREADA);
-        return repositorio.save(orden);
+        WorkOrder ordenGuardada = repositorio.save(orden);
+
+//publica la creacion de la orden en kafka para ls auditoria y metricas
+        try {
+            kafkaProducer.publicarEventoOrden(ordenGuardada, "ORDEN_CREADA");
+        } catch (Exception e) {
+            System.err.println("Advertencia: No se pudo enviar evento a Kafka: " + e.getMessage());
+        }
+
+        return ordenGuardada;
     }
 
     public WorkOrder actualizarEstado(Long id, WorkOrderStatus nuevoEstado, String tecnico) {
@@ -79,6 +92,13 @@ public class WorkOrderService {
             }
         } catch (Exception e) {
             System.err.println("Advertencia: No se pudo enviar evento a RabbitMQ: " + e.getMessage());
+        }
+
+ //publicacion de evento de historial y metricas en kafka
+        try {
+            kafkaProducer.publicarEventoOrden(ordenGuardada, "ESTADO_ACTUALIZADO");
+        } catch (Exception e) {
+            System.err.println("Advertencia: No se pudo enviar evento a Kafka: " + e.getMessage());
         }
 
         return ordenGuardada;
