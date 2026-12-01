@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 
 public class DespachoMensaje implements Serializable {
 
+    private String eventId;
     private Long ordenId;
     private String tecnico;
     private String cuadrilla;
@@ -26,6 +27,9 @@ public class DespachoMensaje implements Serializable {
         this.descripcion = descripcion;
         this.fecha = LocalDateTime.now().toString();
     }
+
+    public String getEventId() { return eventId; }
+    public void setEventId(String eventId) { this.eventId = eventId; }
 
     public Long getOrdenId() { return ordenId; }
     public void setOrdenId(Long ordenId) { this.ordenId = ordenId; }

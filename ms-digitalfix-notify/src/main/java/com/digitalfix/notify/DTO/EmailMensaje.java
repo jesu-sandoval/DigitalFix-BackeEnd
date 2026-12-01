@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 public class EmailMensaje implements Serializable {
 
+    private String eventId;
     private Long ordenId;
     private String clienteEmail;
     private String clienteNombre;
@@ -25,6 +26,9 @@ public class EmailMensaje implements Serializable {
         this.mensaje = mensaje;
         this.fecha = LocalDateTime.now().toString();
     }
+
+    public String getEventId() { return eventId; }
+    public void setEventId(String eventId) { this.eventId = eventId; }
 
     public Long getOrdenId() { return ordenId; }
     public void setOrdenId(Long ordenId) { this.ordenId = ordenId; }
