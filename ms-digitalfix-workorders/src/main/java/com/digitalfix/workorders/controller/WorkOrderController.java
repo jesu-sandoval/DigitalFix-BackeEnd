@@ -45,7 +45,7 @@ public class WorkOrderController {
     public ResponseEntity<WorkOrder> actualizarEstado(
             @PathVariable Long id,
             @RequestBody StatusUpdateRequest request) {
-        return ResponseEntity.ok(servicio.actualizarEstado(id, request.getStatus(), request.getTecnico()));
+        return ResponseEntity.ok(servicio.actualizarEstado(id, request.getStatus(), request.getTecnico(), request.getTotal()));
     }
 
 //endpoint para la generacion del pdf 

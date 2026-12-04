@@ -4,6 +4,7 @@ import com.digitalfix.workorders.model.WorkOrder;
 import com.digitalfix.workorders.model.WorkOrderStatus;
 import com.digitalfix.workorders.repository.WorkOrderRepository;
 import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -45,6 +46,10 @@ public class WorkOrderService {
     }
 
     public WorkOrder actualizarEstado(Long id, WorkOrderStatus nuevoEstado, String tecnico) {
+        return actualizarEstado(id, nuevoEstado, tecnico, null);
+    }
+
+    public WorkOrder actualizarEstado(Long id, WorkOrderStatus nuevoEstado, String tecnico, BigDecimal total) {
         WorkOrder orden = buscarPorId(id);
 
 //valida de transicion de estado y asignacion de tecnico
@@ -53,6 +58,9 @@ public class WorkOrderService {
         }
         if (nuevoEstado == WorkOrderStatus.ASIGNADA && tecnico != null && !tecnico.isBlank()) {
             orden.setTecnicoAsignado(tecnico);
+        }
+        if (total != null && total.compareTo(BigDecimal.ZERO) > 0) {
+            orden.setTotal(total);
         }
 
         orden.setEstado(nuevoEstado);

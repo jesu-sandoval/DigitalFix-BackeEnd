@@ -70,12 +70,19 @@ public class ReportService {
     //calculo del tiempo 
         double sumaMinutos = 0;
         long cerradasConInicio = 0;
+        List<Map<String, Object>> tiemposPorOrden = new ArrayList<>();
         for (Map.Entry<Long, LocalDateTime> cierre : cierrePorOrden.entrySet()) {
             LocalDateTime inicio = inicioPorOrden.get(cierre.getKey());
             if (inicio != null && !cierre.getValue().isBefore(inicio)) {
                 double minutos = Duration.between(inicio, cierre.getValue()).toSeconds() / 60.0;
+                double redondeado = Math.round(minutos * 100.0) / 100.0;
                 sumaMinutos += minutos;
                 cerradasConInicio++;
+
+                Map<String, Object> itemTiempo = new LinkedHashMap<>();
+                itemTiempo.put("ordenId", cierre.getKey());
+                itemTiempo.put("minutos", redondeado);
+                tiemposPorOrden.add(itemTiempo);
             }
         }
         double promedioMinutos = cerradasConInicio > 0
@@ -88,6 +95,7 @@ public class ReportService {
         respuesta.put("totalOrdenesCreadas", totalCreadas);
         respuesta.put("totalOrdenesCerradas", cierrePorOrden.size());
         respuesta.put("tiempoPromedioResolucionMinutos", promedioMinutos);
+        respuesta.put("tiemposPorOrden", tiemposPorOrden);
         respuesta.put("estadosActivos", estadosActivos);
         respuesta.put("ordenesPorHora", ordenesPorHora);
 
